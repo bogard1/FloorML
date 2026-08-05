@@ -1,0 +1,40 @@
+// Plano de ejemplo — vertical slice del MVP
+project "Casa Ejemplo" {
+  units: mm
+  wallThickness: 150mm
+
+  room living {
+    at: 0, 0
+    size: 5000 x 4000
+    label: "Sala"
+
+    door mainDoor {
+      wall: south
+      offset: 1200mm
+      width: 900mm
+      swing: in-left
+    }
+
+    window win1 {
+      wall: north
+      offset: 800mm
+      width: 1200mm
+      height: 1000mm
+      sill: 900mm
+    }
+
+    furniture sofa1 {
+      type: sofa
+      at: 500, 300
+      size: 2000 x 900
+      rotation: 0deg
+    }
+
+    furniture table1 {
+      type: table
+      at: 2800, 1500
+      size: 1200 x 800
+      rotation: 90deg
+    }
+  }
+}
