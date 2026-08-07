@@ -17,7 +17,7 @@ Open the [live app](https://bogard1.github.io/FloorML/) and it loads with a smal
 ### The two ways to edit
 
 - **Text**: type in the editor. As soon as you stop typing, the plan on the right updates. If there's a syntax or validation error, it's shown inline (with line/column) and the drawing keeps showing your last valid plan until you fix it.
-- **Graphically**: click a room, door, window, or piece of furniture to select it (this also jumps the text cursor to the matching block). Drag it to move it; drag its corner handles to resize it. Use **+ Door**, **+ Window**, **+ Furniture** in the toolbar to add a new one to the selected (or first) room, and **Delete** to remove the current selection. Every graphical action rewrites only the exact line it affects — your comments and formatting elsewhere are left untouched.
+- **Graphically**: click a room, door, window, or piece of furniture to select it (this also jumps the text cursor to the matching block). Drag it to move it; drag its corner handles to resize it; for furniture and closets, drag the handle above it to rotate it around its own center (snaps to 15° steps). Use **+ Door**, **+ Window**, **+ Furniture** in the toolbar to add a new one to the selected (or first) room, and **Delete** to remove the current selection. Every graphical action rewrites only the exact line it affects — your comments and formatting elsewhere are left untouched.
 
 Undo (`Ctrl+Z` / `Cmd+Z`) and redo (`Ctrl+Y` / `Cmd+Y`) work for both kinds of edits through a single shared history.
 
@@ -27,7 +27,7 @@ Everything happens locally in your browser — there's no account and no server 
 
 - **Open .floorml**: pick a `.floorml` file from your computer and load it into the editor, replacing the current plan.
 - **Download .floorml**: save the current plan's exact text (comments and formatting included) as a `.floorml` file, named after the project.
-- **Export SVG**: save the current drawing as a standalone `.svg` file — a clean snapshot with the selection outline and resize handles left out, ready to open in an image viewer, editor, or browser.
+- **Export SVG**: save the current drawing as a standalone `.svg` file — a clean snapshot with the selection outline and resize/rotate handles left out, ready to open in an image viewer, editor, or browser.
 
 The current plan is also autosaved to `localStorage` as you work, independent of these buttons, so it's still there the next time you open the page even if you never explicitly downloaded it.
 
@@ -121,22 +121,20 @@ The toolbar's **EN / ES** toggle switches both the UI and every diagnostic messa
 ## Current limitations
 
 - Rectangular rooms only.
-- No zoom/pan or visual grid (there is 50mm grid snapping while dragging).
-- No graphical rotation of furniture — set `rotation` in the text instead.
+- No zoom/pan or visual grid (there is 50mm grid snapping while dragging, and 15° snapping while rotating).
 - Rooms and closets can't be added or duplicated from the graphical interface — only doors, windows, and furniture can, and any element can be deleted; adding rooms/closets or duplicating anything still requires editing the text.
 - No export to PNG or PDF (SVG only).
 - Furniture-to-furniture collisions aren't flagged (only overlap with the room's bounds is).
 
 ## Roadmap
 
-1. Graphical rotation of furniture.
-2. Add/duplicate rooms and closets from the plan.
-3. Zoom, pan, and a visual grid with configurable snapping.
-4. Richer persistence than a single last-plan autosave (e.g. multiple named plans, IndexedDB).
-5. Export to PNG and PDF.
-6. Non-rectangular rooms (arbitrary polygons).
-7. Spatial relationships in the DSL (`eastOf`, `sharesWallWith`, etc.) as an alternative to absolute coordinates.
-8. Performance optimization at 100+ rooms / 1000+ objects (viewport virtualization, possible Canvas fallback).
+1. Add/duplicate rooms and closets from the plan.
+2. Zoom, pan, and a visual grid with configurable snapping.
+3. Richer persistence than a single last-plan autosave (e.g. multiple named plans, IndexedDB).
+4. Export to PNG and PDF.
+5. Non-rectangular rooms (arbitrary polygons).
+6. Spatial relationships in the DSL (`eastOf`, `sharesWallWith`, etc.) as an alternative to absolute coordinates.
+7. Performance optimization at 100+ rooms / 1000+ objects (viewport virtualization, possible Canvas fallback).
 
 ## Development
 
@@ -188,7 +186,7 @@ Domain Model (Project, Room, Wall, Door, Window, Furniture)
 - **`src/commands/`** — the only path for mutating the domain model. Each `Command` mutates the model and generates a minimal text patch (`{from, to, insert}`) by locating the corresponding CST node via an `id → CstNode` index. `CommandBus` maintains the undo/redo history.
 - **`src/store/`** — a Zustand store (`useProjectStore`) holding `sourceText`, `cst`, `ast`, `project`, `diagnostics`, the active selection, the active language, and the `CommandBus`.
 - **`src/editor/`** — CodeMirror 6 integration: syntax highlighting (a custom `StreamLanguage`, independent of the semantic parser), gutter diagnostics, and the sync loop-prevention mechanism (`sync-listener.ts`).
-- **`src/canvas/`** — SVG rendering of the plan, drag-to-move, resize handles, and `svg-export.ts` (serializes the live render into a standalone SVG file for download — strips editing-only affordances, inlines the app's CSS custom properties as literal colors).
+- **`src/canvas/`** — SVG rendering of the plan, drag-to-move, resize/rotate handles, and `svg-export.ts` (serializes the live render into a standalone SVG file for download — strips editing-only affordances, inlines the app's CSS custom properties as literal colors).
 - **`src/i18n/`** — translation dictionaries (English/Spanish) and the active-language state, read by the DSL/domain layers (diagnostic messages) and by the UI.
 - **`src/files/`** — browser-only download helpers (Blob URL + a synthetic, immediately-clicked link) shared by the `.floorml` and SVG export buttons.
 

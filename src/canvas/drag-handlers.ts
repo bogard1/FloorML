@@ -1,9 +1,16 @@
 import { useCallback, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
-import type { ClosestPointResult, Point, Rect, Size } from '../geometry/primitives'
+import type {
+  ClosestPointResult,
+  Point,
+  Rect,
+  Size,
+  Vector,
+} from '../geometry/primitives'
 import {
   addPoints,
   closestPointOnSegment,
+  rectCenter,
   rectCorners,
   rotatePoint,
   rotateRectToPolygon,
@@ -15,11 +22,13 @@ import type { Room, Wall, WallSide } from '../domain/model'
 import { MoveElementCommand } from '../commands/move-element.command'
 import { MoveOpeningCommand } from '../commands/move-opening.command'
 import { ResizeElementCommand } from '../commands/resize-element.command'
+import { RotateElementCommand } from '../commands/rotate-element.command'
 import { dispatchAndApply } from '../editor/dispatch-command'
 import { useProjectStore } from '../store/project-store'
 
 const GRID_SNAP_MM = 50
 const MIN_FURNITURE_SIZE_MM = 100
+const ROTATION_SNAP_DEG = 15
 
 function clientToPlan(svg: SVGSVGElement, clientX: number, clientY: number): Point {
   const ctm = svg.getScreenCTM()
@@ -37,6 +46,20 @@ function commitMove(id: string, at: Point): void {
 
 function commitResize(id: string, target: { at: Point; size: Size }): void {
   dispatchAndApply(new ResizeElementCommand(id, target))
+}
+
+function commitRotate(id: string, rotation: number): void {
+  dispatchAndApply(new RotateElementCommand(id, rotation))
+}
+
+function normalizeDegrees(degrees: number): number {
+  return ((degrees % 360) + 360) % 360
+}
+
+/** Angle of `v`, in degrees, using the same axes `rotatePoint`'s matrix does —
+ * so a pointer sweeping around the center tracks 1:1 with the visual rotation. */
+function angleOfVector(v: Vector): number {
+  return (Math.atan2(v.y, v.x) * 180) / Math.PI
 }
 
 function commitOpeningMove(
@@ -329,4 +352,79 @@ export function useFurnitureResize(
   )
 
   return { liveRect, onMouseDown }
+}
+
+export interface FurnitureRotateHandle {
+  /** Live rotation (degrees) while actively rotating; undefined when idle. */
+  liveRotation: number | undefined
+  onMouseDown: (event: ReactMouseEvent<SVGCircleElement>) => void
+}
+
+/**
+ * Rotate-by-handle for a furniture/closet shape, pivoting around its own
+ * center (which rotation never moves). Tracks the pointer's angle around that
+ * center rather than its raw position, so the shape turns by exactly the
+ * angle the pointer sweeps through, snapped to `ROTATION_SNAP_DEG`.
+ */
+export function useFurnitureRotate(
+  furnitureId: string,
+  roomAt: Point,
+  committedAt: Point,
+  committedSize: Size,
+  committedRotation: number,
+): FurnitureRotateHandle {
+  const [liveRotation, setLiveRotation] = useState<number | undefined>(undefined)
+  // See useFurnitureDrag's liveAtRef comment: side effects don't belong inside
+  // a setState updater, since React may invoke it more than once.
+  const liveRotationRef = useRef<number | undefined>(undefined)
+
+  const onMouseDown = useCallback(
+    (event: ReactMouseEvent<SVGCircleElement>) => {
+      if (event.button !== 0) return
+      if (useProjectStore.getState().pendingTextEdit) return
+      const ownerSvg = event.currentTarget.ownerSVGElement
+      if (!ownerSvg) return
+      const svg: SVGSVGElement = ownerSvg
+
+      event.preventDefault()
+      // Stops the furniture's own move-drag (attached to an ancestor <g>)
+      // from also starting when the rotate handle is grabbed.
+      event.stopPropagation()
+
+      const center = rectCenter({
+        x: roomAt.x + committedAt.x,
+        y: roomAt.y + committedAt.y,
+        width: committedSize.width,
+        height: committedSize.height,
+      })
+      const pointerStart = clientToPlan(svg, event.clientX, event.clientY)
+      const startPointerAngle = angleOfVector(subtractPoints(pointerStart, center))
+
+      function handleMove(moveEvent: globalThis.MouseEvent): void {
+        const pointerNow = clientToPlan(svg, moveEvent.clientX, moveEvent.clientY)
+        const pointerAngle = angleOfVector(subtractPoints(pointerNow, center))
+        const delta = pointerAngle - startPointerAngle
+        const snapped =
+          Math.round((committedRotation + delta) / ROTATION_SNAP_DEG) * ROTATION_SNAP_DEG
+        const next = normalizeDegrees(snapped)
+        liveRotationRef.current = next
+        setLiveRotation(next)
+      }
+
+      function handleUp(): void {
+        window.removeEventListener('mousemove', handleMove)
+        window.removeEventListener('mouseup', handleUp)
+        const final = liveRotationRef.current
+        liveRotationRef.current = undefined
+        setLiveRotation(undefined)
+        if (final !== undefined) commitRotate(furnitureId, final)
+      }
+
+      window.addEventListener('mousemove', handleMove)
+      window.addEventListener('mouseup', handleUp)
+    },
+    [furnitureId, roomAt, committedAt, committedSize, committedRotation],
+  )
+
+  return { liveRotation, onMouseDown }
 }

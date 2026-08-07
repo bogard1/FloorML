@@ -28,7 +28,7 @@ function indentBeforeToken(token: Token): string {
 /** Indentation for direct children of `decl` — detected from its first
  * existing member (property or nested declaration) when there is one, or
  * derived from the declaration's own indent (plus two spaces) otherwise. */
-function deriveChildIndent(decl: DeclarationCst): string {
+export function deriveChildIndent(decl: DeclarationCst): string {
   const first = decl.members[0]
   if (first) {
     const token = first.kind === 'Property' ? first.nameToken : first.keywordToken
