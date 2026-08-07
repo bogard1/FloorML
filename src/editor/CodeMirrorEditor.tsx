@@ -19,7 +19,7 @@ export interface CodeMirrorEditorProps {
 /**
  * The `.floorml` text editor. Deliberately excludes CodeMirror's own
  * `history()` extension: the Command bus is the single undo/redo source (see
- * riesgo #6, dos historiales de undo compitiendo).
+ * risk #6, two competing undo histories).
  */
 export function CodeMirrorEditor({ className }: CodeMirrorEditorProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)

@@ -9,6 +9,16 @@ export default mergeConfig(
       globals: false,
       css: false,
       include: ['tests/**/*.spec.ts', 'tests/**/*.spec.tsx'],
+      setupFiles: [
+        './tests/setup/local-storage-shim.ts',
+        './tests/setup/codemirror-jsdom-polyfills.ts',
+      ],
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/main.tsx', 'src/vite-env.d.ts'],
+        reporter: ['text', 'html'],
+      },
     },
   }),
 )

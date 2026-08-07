@@ -1,5 +1,6 @@
 import { polygonContains, rectsOverlap } from '@geometry/collision'
 import { openingFitsOnWall } from '@geometry/opening-projection'
+import { getDictionary } from '../i18n/i18n'
 import type { Diagnostic, SourceRange } from '../dsl/lexer/tokens'
 import type { ProjectAst } from '../dsl/ast/ast-types'
 import { buildEntityIndex } from './entity-index'
@@ -12,6 +13,7 @@ const ZERO_RANGE: SourceRange = {
 
 /** Semantic checks that go beyond syntax: overlaps, out-of-bounds geometry, duplicate ids. */
 export function validateProject(project: Project, ast: ProjectAst): Diagnostic[] {
+  const t = getDictionary()
   const diagnostics: Diagnostic[] = []
   const idRanges = collectIdRanges(ast)
   const rangeFor = (id: string): SourceRange => idRanges.get(id) ?? ZERO_RANGE
@@ -19,7 +21,7 @@ export function validateProject(project: Project, ast: ProjectAst): Diagnostic[]
   const { duplicateIds } = buildEntityIndex(project)
   for (const id of duplicateIds) {
     diagnostics.push({
-      message: `Identificador duplicado: "${id}" ya está en uso en otro elemento del proyecto`,
+      message: t.duplicateId(id),
       range: rangeFor(id),
       severity: 'error',
     })
@@ -28,7 +30,7 @@ export function validateProject(project: Project, ast: ProjectAst): Diagnostic[]
   for (const room of project.rooms) {
     if (room.size.width <= 0 || room.size.height <= 0) {
       diagnostics.push({
-        message: `La habitación "${room.id}" tiene un tamaño inválido (debe ser mayor que cero)`,
+        message: t.invalidRoomSize(room.id),
         range: rangeFor(room.id),
         severity: 'error',
       })
@@ -37,7 +39,7 @@ export function validateProject(project: Project, ast: ProjectAst): Diagnostic[]
     for (const opening of [...room.doors, ...room.windows]) {
       if (opening.width <= 0) {
         diagnostics.push({
-          message: `"${opening.id}" tiene un ancho inválido (debe ser mayor que cero)`,
+          message: t.invalidOpeningWidth(opening.id),
           range: rangeFor(opening.id),
           severity: 'error',
         })
@@ -45,7 +47,7 @@ export function validateProject(project: Project, ast: ProjectAst): Diagnostic[]
       const wall = room.walls.find((w) => w.side === opening.wallSide)
       if (wall && !openingFitsOnWall(wall, opening.offset, opening.width)) {
         diagnostics.push({
-          message: `"${opening.id}" excede el largo del muro "${opening.wallSide}" de la habitación "${room.id}"`,
+          message: t.openingExceedsWall(opening.id, opening.wallSide, room.id),
           range: rangeFor(opening.id),
           severity: 'error',
         })
@@ -57,7 +59,7 @@ export function validateProject(project: Project, ast: ProjectAst): Diagnostic[]
     for (const furniture of [...room.furniture, ...room.closets]) {
       if (furniture.size.width <= 0 || furniture.size.height <= 0) {
         diagnostics.push({
-          message: `"${furniture.id}" tiene un tamaño inválido (debe ser mayor que cero)`,
+          message: t.invalidFurnitureSize(furniture.id),
           range: rangeFor(furniture.id),
           severity: 'error',
         })
@@ -65,7 +67,7 @@ export function validateProject(project: Project, ast: ProjectAst): Diagnostic[]
       }
       if (!polygonContains(room.outline, furniture.obb)) {
         diagnostics.push({
-          message: `"${furniture.id}" queda fuera de los límites de la habitación "${room.id}"`,
+          message: t.furnitureOutsideRoom(furniture.id, room.id),
           range: rangeFor(furniture.id),
           severity: 'warning',
         })
@@ -79,7 +81,7 @@ export function validateProject(project: Project, ast: ProjectAst): Diagnostic[]
       const b = project.rooms[j]!
       if (rectsOverlap(roomRect(a), roomRect(b))) {
         diagnostics.push({
-          message: `Las habitaciones "${a.id}" y "${b.id}" se solapan`,
+          message: t.roomsOverlap(a.id, b.id),
           range: rangeFor(a.id),
           severity: 'error',
         })
@@ -98,6 +100,7 @@ function findOverlappingOpenings(
   room: Room,
   rangeFor: (id: string) => SourceRange,
 ): Diagnostic[] {
+  const t = getDictionary()
   const diagnostics: Diagnostic[] = []
   const bySide = new Map<string, { id: string; offset: number; width: number }[]>()
 
@@ -115,7 +118,7 @@ function findOverlappingOpenings(
         const overlap = a.offset < b.offset + b.width && b.offset < a.offset + a.width
         if (overlap) {
           diagnostics.push({
-            message: `"${a.id}" y "${b.id}" se superponen en el mismo muro`,
+            message: t.openingsOverlap(a.id, b.id),
             range: rangeFor(a.id),
             severity: 'error',
           })

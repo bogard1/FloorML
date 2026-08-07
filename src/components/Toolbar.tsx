@@ -2,8 +2,12 @@ import type { JSX } from 'react'
 import starterSource from '../examples/starter.floorml?raw'
 import { useProjectStore } from '../store/project-store'
 import { dispatchAndApply } from '../editor/dispatch-command'
+import { deleteSelectedEntity } from '../editor/delete-selected'
 import { AddDoorCommand, AddFurnitureCommand, AddWindowCommand } from '../commands'
 import type { Project } from '../domain/model'
+import type { Language } from '../i18n/language'
+import { useTranslation } from '../i18n/useTranslation'
+import { LanguageSelect } from './LanguageSelect'
 
 /** Which room a toolbar "add" button should target: the room containing the
  * current selection (itself or one of its doors/windows/furniture), or
@@ -29,11 +33,14 @@ function resolveTargetRoomId(
 }
 
 export function Toolbar(): JSX.Element {
+  const t = useTranslation()
   const loadSource = useProjectStore((s) => s.loadSource)
   const diagnostics = useProjectStore((s) => s.diagnostics)
   const project = useProjectStore((s) => s.project)
   const selectedId = useProjectStore((s) => s.selectedId)
   const select = useProjectStore((s) => s.select)
+  const language = useProjectStore((s) => s.language)
+  const setLanguage = useProjectStore((s) => s.setLanguage)
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length
   const warningCount = diagnostics.length - errorCount
   const targetRoomId = resolveTargetRoomId(project, selectedId)
@@ -59,6 +66,19 @@ export function Toolbar(): JSX.Element {
     if (command.createdId) select(command.createdId)
   }
 
+  function deleteSelected(): void {
+    deleteSelectedEntity()
+  }
+
+  function statusText(): string {
+    if (errorCount === 0 && warningCount === 0) return t.ui.noErrors
+    const parts = [
+      errorCount > 0 ? t.ui.errorsCount(errorCount) : undefined,
+      warningCount > 0 ? t.ui.warningsCount(warningCount) : undefined,
+    ].filter((part): part is string => part !== undefined)
+    return parts.join(', ')
+  }
+
   return (
     <div
       style={{
@@ -71,17 +91,20 @@ export function Toolbar(): JSX.Element {
     >
       <strong>FloorML</strong>
       <button type="button" onClick={() => loadSource(starterSource)}>
-        Reiniciar ejemplo
+        {t.ui.resetExample}
       </button>
       <span style={{ width: 1, alignSelf: 'stretch', background: '#ffffff22' }} />
       <button type="button" disabled={!targetRoomId} onClick={addDoor}>
-        + Puerta
+        {t.ui.addDoor}
       </button>
       <button type="button" disabled={!targetRoomId} onClick={addWindow}>
-        + Ventana
+        {t.ui.addWindow}
       </button>
       <button type="button" disabled={!targetRoomId} onClick={addFurniture}>
-        + Mueble
+        {t.ui.addFurniture}
+      </button>
+      <button type="button" disabled={!selectedId} onClick={deleteSelected}>
+        {t.ui.delete}
       </button>
       <span
         style={{
@@ -93,12 +116,12 @@ export function Toolbar(): JSX.Element {
               : 'var(--floorplan-label)',
         }}
       >
-        {errorCount > 0
-          ? `${errorCount} error(es)${warningCount > 0 ? `, ${warningCount} advertencia(s)` : ''}`
-          : warningCount > 0
-            ? `${warningCount} advertencia(s)`
-            : 'Sin errores'}
+        {statusText()}
       </span>
+      <LanguageSelect
+        language={language}
+        onChange={(next: Language) => setLanguage(next)}
+      />
     </div>
   )
 }

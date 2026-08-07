@@ -1,22 +1,22 @@
 # FloorML
 
-FloorML es una aplicación web para diseñar planos arquitectónicos simples (viviendas, oficinas) a partir de un lenguaje de texto declarativo propio (`.floorml`), con **sincronización bidireccional** entre el texto y un editor gráfico 2D: editar el código actualiza el plano, y arrastrar elementos en el plano reescribe el código — preservando comentarios y formato.
+FloorML is a web app for designing simple architectural floor plans (homes, offices) from a custom declarative text language (`.floorml`), with **bidirectional synchronization** between the text and a 2D graphical editor: editing the code updates the plan, and dragging elements in the plan rewrites the code — preserving comments and formatting.
 
-Este repositorio contiene el prototipo funcional del MVP ("vertical slice"): editor de código, una habitación con una puerta, una ventana y dos muebles, render SVG, selección sincronizada en ambas direcciones, y arrastre de muebles con actualización automática del archivo.
+This repository contains the working MVP prototype ("vertical slice"): a code editor, a room with a door, a window, and pieces of furniture, SVG rendering, selection synchronized in both directions, and graphical add/move/resize/delete with automatic file updates, undo/redo, and localStorage persistence of the last plan.
 
-## Arquitectura
+## Architecture
 
 ```
-DSL (texto)
+DSL (text)
   │ tokenize()          src/dsl/lexer
   ▼
-Tokens (lossless, con trivia)
+Tokens (lossless, with trivia)
   │ parse()             src/dsl/parser
   ▼
-CST (Concrete Syntax Tree, con rangos de origen)
+CST (Concrete Syntax Tree, with source ranges)
   │ cstToAst()          src/dsl/ast
   ▼
-AST (valores normalizados a milímetros)
+AST (values normalized to millimeters)
   │ astToDomain()        src/domain
   ▼
 Domain Model (Project, Room, Wall, Door, Window, Furniture)
@@ -25,53 +25,54 @@ Domain Model (Project, Room, Wall, Door, Window, Furniture)
   └─► render             src/canvas (SVG)
 ```
 
-- **`src/dsl/`** — parser recursivo-descendente escrito a mano. `lexer/` tokeniza preservando toda la trivia (espacios y comentarios) adjunta a cada token; `parser/` construye un CST con rangos de origen exactos; `ast/` resuelve unidades y construye el AST; `printer/` reconstruye texto sin pérdida a partir de tokens (usado para verificar el round-trip).
-- **`src/geometry/`** — primitivas geométricas puras (Point, Vector, Size, Rect, Segment, Polygon, Matrix2D), colisión (AABB, SAT para polígonos convexos, punto-en-polígono), snapping a grilla, proyección de aberturas sobre un muro, y transformación de coordenadas. Sin dependencias de React ni del dominio.
-- **`src/domain/`** — modelo de dominio (independiente del parser), derivación de AST a domain model (paredes, contornos y OBB de muebles calculados con el motor geométrico), índice de entidades (namespace plano de ids) y validación semántica.
-- **`src/commands/`** — el único camino para mutar el domain model. Cada `Command` muta el modelo y genera un parche textual mínimo (`{from, to, insert}`) localizando el nodo CST correspondiente vía un índice `id → CstNode`. `CommandBus` mantiene el historial de undo/redo.
-- **`src/store/`** — store de Zustand (`useProjectStore`) que mantiene `sourceText`, `cst`, `ast`, `project`, `diagnostics`, la selección activa y el `CommandBus`.
-- **`src/editor/`** — integración con CodeMirror 6: resaltado de sintaxis (`StreamLanguage` propio, independiente del parser semántico), diagnósticos en el gutter, y el mecanismo anti-loop de sincronización (`sync-listener.ts`).
-- **`src/canvas/`** — render SVG del plano y arrastre de muebles.
+- **`src/dsl/`** — hand-written recursive-descent parser. `lexer/` tokenizes while preserving all trivia (whitespace and comments) attached to each token; `parser/` builds a CST with exact source ranges; `ast/` resolves units and builds the AST; `printer/` reconstructs text losslessly from tokens (used to verify round-tripping).
+- **`src/geometry/`** — pure geometric primitives (Point, Vector, Size, Rect, Segment, Polygon, Matrix2D), collision detection (AABB, SAT for convex polygons, point-in-polygon), grid snapping, projection of openings onto a wall, and coordinate transforms. No dependency on React or the domain model.
+- **`src/domain/`** — domain model (independent of the parser), AST-to-domain-model derivation (walls, outlines, and furniture OBBs computed with the geometry engine), entity index (flat id namespace), and semantic validation.
+- **`src/commands/`** — the only path for mutating the domain model. Each `Command` mutates the model and generates a minimal text patch (`{from, to, insert}`) by locating the corresponding CST node via an `id → CstNode` index. `CommandBus` maintains the undo/redo history.
+- **`src/store/`** — a Zustand store (`useProjectStore`) holding `sourceText`, `cst`, `ast`, `project`, `diagnostics`, the active selection, the active language, and the `CommandBus`.
+- **`src/editor/`** — CodeMirror 6 integration: syntax highlighting (a custom `StreamLanguage`, independent of the semantic parser), gutter diagnostics, and the sync loop-prevention mechanism (`sync-listener.ts`).
+- **`src/canvas/`** — SVG rendering of the plan, drag-to-move, and resize handles.
+- **`src/i18n/`** — translation dictionaries (English/Spanish) and the active-language state, read by the DSL/domain layers (diagnostic messages) and by the UI.
 
-### Sincronización bidireccional sin loops
+### Loop-free bidirectional synchronization
 
-- **Texto → Modelo**: cada cambio en el editor se debounce (200ms) y dispara un reparseo completo que reemplaza `sourceText`/`cst`/`ast`/`project`/`diagnostics`. Si el nuevo texto tiene errores bloqueantes, **`project` no se reemplaza** — el plano sigue mostrando el último estado válido mientras el usuario corrige el error (con los diagnósticos ya actualizados).
-- **Modelo → Texto**: un `Command` (p. ej. `MoveElementCommand`) muta `project` directamente y genera un parche textual. Ese parche se aplica al editor como una transacción de CodeMirror **etiquetada con `origin: 'app'`**. El listener de sincronización detecta esa etiqueta y, en vez de disparar un reparseo completo, solo refresca el índice `id → CstNode` (reparseo silencioso) — el domain model ya fue mutado directamente por el comando y no se vuelve a derivar del texto, evitando así un ciclo de actualizaciones.
-- **IDs estables**: cada entidad (`room`, `door`, `window`, `furniture`, `closet`) usa el identificador que el usuario escribe en el DSL como su id estable, en un namespace plano y global al proyecto. Ese mismo id vincula el nodo CST, el nodo del domain model, el elemento SVG (`data-entity-id`) y la selección.
+- **Text → Model**: every editor change is debounced (200ms) and triggers a full reparse that replaces `sourceText`/`cst`/`ast`/`project`/`diagnostics`. If the new text has blocking errors, **`project` is not replaced** — the plan keeps showing the last valid state while the user fixes the error (with diagnostics already updated).
+- **Model → Text**: a `Command` (e.g. `MoveElementCommand`) mutates `project` directly and generates a text patch. That patch is applied to the editor as a CodeMirror transaction **tagged with `origin: 'app'`**. The sync listener detects that tag and, instead of triggering a full reparse, only refreshes the `id → CstNode` index (a silent reparse) — the domain model was already mutated directly by the command and is not re-derived from the text, avoiding an update cycle.
+- **Stable ids**: every entity (`room`, `door`, `window`, `furniture`, `closet`) uses the identifier the user writes in the DSL as its stable id, in a flat namespace global to the project. That same id links the CST node, the domain model node, the SVG element (`data-entity-id`), and the selection.
 
-## Instalación
+## Installation
 
-Requiere Node.js 20+ y npm.
+Requires Node.js 20+ and npm.
 
 ```bash
 npm install
 ```
 
-## Comandos
+## Commands
 
-| Comando                | Descripción                                           |
-| ---------------------- | ----------------------------------------------------- |
-| `npm run dev`          | Servidor de desarrollo con HMR                        |
-| `npm run build`        | Typecheck + build de producción a `dist/`             |
-| `npm run preview`      | Sirve el build de producción localmente               |
-| `npm run test`         | Corre la suite de tests (Vitest) una vez              |
-| `npm run test:watch`   | Tests en modo watch                                   |
-| `npm run typecheck`    | Typecheck con TypeScript en modo estricto, sin emitir |
-| `npm run lint`         | ESLint                                                |
-| `npm run format`       | Formatea el código con Prettier                       |
-| `npm run format:check` | Verifica el formato sin modificar archivos            |
+| Command                | Description                               |
+| ---------------------- | ----------------------------------------- |
+| `npm run dev`          | Development server with HMR               |
+| `npm run build`        | Typecheck + production build to `dist/`   |
+| `npm run preview`      | Serve the production build locally        |
+| `npm run test`         | Run the test suite (Vitest) once          |
+| `npm run test:watch`   | Tests in watch mode                       |
+| `npm run typecheck`    | Strict-mode TypeScript typecheck, no emit |
+| `npm run lint`         | ESLint                                    |
+| `npm run format`       | Format the code with Prettier             |
+| `npm run format:check` | Check formatting without modifying files  |
 
-## Ejemplo del DSL
+## DSL example
 
 ```floorml
-project "Casa Ejemplo" {
+project "Example House" {
   units: mm
   wallThickness: 150mm
 
   room living {
     at: 0, 0
     size: 5000 x 4000
-    label: "Sala"
+    label: "Living Room"
 
     door mainDoor {
       wall: south
@@ -98,35 +99,40 @@ project "Casa Ejemplo" {
 }
 ```
 
-El ejemplo completo vive en `src/examples/starter.floorml` y se carga automáticamente al abrir la app (botón **"Reiniciar ejemplo"** en la barra superior para restaurarlo).
+The full example lives in `src/examples/starter.floorml` and loads automatically when the app opens (use the **"Reset example"** button in the top toolbar to restore it).
 
-## Decisiones principales
+## Internationalization
 
-- **Parser recursivo-descendente propio** (no Chevrotain/Peggy/Lezer): control total sobre los mensajes de error y necesario para el CST lossless que sostiene el patching incremental.
-- **CodeMirror 6** sobre Monaco: su modelo de `ChangeSet`/`Transaction` encaja directamente con la generación de parches mínimos y preserva cursor/selección/scroll automáticamente. Se excluye deliberadamente la extensión `history()` nativa — el `CommandBus` es la única fuente de undo/redo.
-- **SVG** para el render: interactividad nativa por elemento (selección, clic), buena calidad de export. El motor geométrico expone `Polygon` (no solo `Rect`) para que agregar habitaciones irregulares en el futuro no requiera reescribir el render ni la colisión.
-- **Milímetros enteros** como unidad interna única: evita errores de redondeo de punto flotante en comparaciones geométricas. La UI puede mostrar cm/m como conversión de presentación.
-- **Namespace de ids plano y global**: mover una entidad entre habitaciones no exige renombrarla.
+The UI and every diagnostic message (lexer, parser, validation) are available in English and Spanish. The language toggle (EN/ES) sits at the right end of the toolbar; the choice persists across reloads via `localStorage`. Diagnostics are generated in the active language by a plain, non-React language store (`src/i18n/language.ts`) so that pure DSL/domain code can read it without depending on React or Zustand; switching languages re-runs the current parse so on-screen diagnostics update immediately.
 
-La propuesta técnica completa (comparación de tecnologías, gramática EBNF, modelo de AST/dominio, estrategia de preservación de formato, riesgos técnicos) fue elaborada como plan previo a la implementación.
+## Key decisions
 
-## Limitaciones actuales
+- **Custom recursive-descent parser** (not Chevrotain/Peggy/Lezer): full control over error messages, and required for the lossless CST that incremental patching depends on.
+- **CodeMirror 6** over Monaco: its `ChangeSet`/`Transaction` model maps directly onto minimal-patch generation and automatically preserves cursor/selection/scroll. The native `history()` extension is deliberately excluded — `CommandBus` is the single source of undo/redo.
+- **SVG** for rendering: native per-element interactivity (selection, clicks), good export quality. The geometry engine exposes `Polygon` (not just `Rect`) so that adding irregular rooms in the future won't require rewriting rendering or collision detection.
+- **Integer millimeters** as the single internal unit: avoids floating-point rounding errors in geometric comparisons. The UI can display cm/m as a presentation-layer conversion.
+- **Flat, global id namespace**: moving an entity between rooms doesn't require renaming it.
+- **Dictionary-based i18n with no runtime templating**: parameterized messages are plain TypeScript functions (e.g. `duplicateId: (id: string) => ...`) checked against a shared `Dictionary` interface, so a missing or mistyped translation key is a compile-time error rather than a runtime gap.
 
-- Habitaciones rectangulares únicamente (el modelo ya usa `Polygon` internamente, pero el DSL no soporta vértices arbitrarios todavía).
-- Sin zoom/pan/cuadrícula visual en el plano (el snapping a grilla de 50mm sí está activo al arrastrar).
-- Sin redimensionar habitaciones/muebles ni rotar muebles gráficamente (solo mover, vía arrastre).
-- Sin agregar/eliminar elementos desde la interfaz gráfica (solo editando el texto).
-- Sin exportar a SVG/PNG/PDF ni guardar/abrir archivos `.floorml` desde disco.
-- Reparseo completo (no incremental) en cada patch — suficiente a esta escala, pero no optimizado para archivos muy grandes.
-- Colisión mueble-mueble no bloquea la edición (solo el solape con los límites de la habitación se marca como advertencia visual).
+The full technical proposal (technology comparison, EBNF grammar, AST/domain model, format-preservation strategy, technical risks) was written up as a plan prior to implementation.
+
+## Current limitations
+
+- Rectangular rooms only (the model already uses `Polygon` internally, but the DSL doesn't yet support arbitrary vertices).
+- No zoom/pan or visual grid on the plan (50mm grid snapping is active while dragging).
+- No graphical rotation of furniture (move and resize are supported via drag; rotation is only settable in the text).
+- Rooms and closets can't be added or duplicated from the graphical interface — only doors, windows, and furniture can be added there, and any element can be deleted; adding rooms/closets or duplicating elements still requires editing the text.
+- No export to SVG/PNG/PDF, and no saving/opening `.floorml` files from disk (only the last plan is autosaved to `localStorage`).
+- Full reparse (not incremental) on every patch — fine at this scale, but not optimized for very large files.
+- Furniture-to-furniture collision doesn't block editing (only overlap with room bounds is flagged as a visual warning).
 
 ## Roadmap
 
-1. Redimensionar habitaciones y muebles, rotar muebles gráficamente.
-2. Agregar/eliminar/duplicar elementos desde el plano.
-3. Zoom, pan y cuadrícula visual con snapping configurable.
-4. Guardar/abrir archivos `.floorml` (File System Access API / descarga-carga) y persistencia en `localStorage`/IndexedDB.
-5. Exportar a SVG, PNG y PDF.
-6. Habitaciones no rectangulares (polígonos arbitrarios).
-7. Relaciones espaciales en el DSL (`eastOf`, `sharesWallWith`, etc.) como alternativa a coordenadas absolutas.
-8. Optimización de rendimiento a 100+ habitaciones / 1000+ objetos (virtualización por viewport, posible fallback a Canvas).
+1. Graphical rotation of furniture.
+2. Add/duplicate rooms and closets from the plan.
+3. Zoom, pan, and a visual grid with configurable snapping.
+4. Save/open `.floorml` files (File System Access API / download-upload) and richer persistence (IndexedDB).
+5. Export to SVG, PNG, and PDF.
+6. Non-rectangular rooms (arbitrary polygons).
+7. Spatial relationships in the DSL (`eastOf`, `sharesWallWith`, etc.) as an alternative to absolute coordinates.
+8. Performance optimization at 100+ rooms / 1000+ objects (viewport virtualization, possible Canvas fallback).

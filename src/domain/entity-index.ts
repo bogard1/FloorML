@@ -7,7 +7,7 @@ export interface EntityIndexResult {
   duplicateIds: string[]
 }
 
-/** Flat, global id → entity lookup. Ids are unique across the whole project (see riesgo #2). */
+/** Flat, global id → entity lookup. Ids are unique across the whole project (see risk #2). */
 export function buildEntityIndex(project: Project): EntityIndexResult {
   const index = new Map<string, IndexableEntity>()
   const duplicateIds: string[] = []

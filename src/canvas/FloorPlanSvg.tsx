@@ -1,9 +1,10 @@
-import type { JSX, MouseEvent } from 'react'
+import type { JSX, KeyboardEvent, MouseEvent } from 'react'
 import { polygonBoundingBox } from '../geometry/primitives'
 import type { Rect } from '../geometry/primitives'
 import type { Room } from '../domain/model'
 import { useProjectStore } from '../store/project-store'
 import { selectEntityInEditor } from '../editor/selection-sync'
+import { deleteSelectedEntity } from '../editor/delete-selected'
 import { RoomShape } from './RoomShape'
 import { SelectionOverlay } from './SelectionOverlay'
 
@@ -47,6 +48,15 @@ export function FloorPlanSvg(): JSX.Element {
     const id = entityIdAt(event.target)
     select(id)
     if (id) selectEntityInEditor(id)
+    // Programmatic focus (tabIndex=-1 keeps it out of the normal Tab order) so
+    // Delete/Backspace right after a click removes the just-selected shape.
+    event.currentTarget.focus()
+  }
+
+  function handleKeyDown(event: KeyboardEvent<SVGSVGElement>): void {
+    if (event.key !== 'Delete' && event.key !== 'Backspace') return
+    event.preventDefault()
+    deleteSelectedEntity()
   }
 
   return (
@@ -54,8 +64,10 @@ export function FloorPlanSvg(): JSX.Element {
       viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
       width="100%"
       height="100%"
-      style={{ display: 'block', background: 'var(--floorplan-bg)' }}
+      tabIndex={-1}
+      style={{ display: 'block', background: 'var(--floorplan-bg)', outline: 'none' }}
       onClick={handleClick}
+      onKeyDown={handleKeyDown}
     >
       {project.rooms.map((room) => (
         <RoomShape key={room.id} room={room} />

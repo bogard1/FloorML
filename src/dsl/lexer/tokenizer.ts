@@ -1,3 +1,4 @@
+import { getDictionary } from '../../i18n/i18n'
 import type { Diagnostic, Offset, SourceRange, Token, Trivia } from './tokens'
 import { PUNCTUATION_CHARS } from './tokens'
 
@@ -65,6 +66,7 @@ class Cursor {
 
 /** Tokenizes FloorML source into a flat, lossless token stream. */
 export function tokenize(source: string): TokenizeResult {
+  const t = getDictionary()
   const cursor = new Cursor(source)
   const tokens: Token[] = []
   const diagnostics: Diagnostic[] = []
@@ -116,7 +118,7 @@ export function tokenize(source: string): TokenizeResult {
         trivia.push({ kind: 'block-comment', text, range })
         if (!closed) {
           diagnostics.push({
-            message: 'Comentario de bloque sin cerrar (falta "*/")',
+            message: t.unterminatedBlockComment(),
             range,
             severity: 'error',
           })
@@ -151,7 +153,7 @@ export function tokenize(source: string): TokenizeResult {
     const range = cursor.rangeFrom(start)
     if (!closed) {
       diagnostics.push({
-        message: 'Cadena de texto sin cerrar (falta """)',
+        message: t.unterminatedString(),
         range,
         severity: 'error',
       })
@@ -224,7 +226,7 @@ export function tokenize(source: string): TokenizeResult {
       const text = cursor.advance()
       const range = cursor.rangeFrom(start)
       diagnostics.push({
-        message: `Carácter inesperado: "${text}"`,
+        message: t.unexpectedCharacter(text),
         range,
         severity: 'error',
       })

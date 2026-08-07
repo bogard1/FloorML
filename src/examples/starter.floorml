@@ -1,12 +1,12 @@
-// Plano de ejemplo — vertical slice del MVP
-project "Casa Ejemplo" {
+// Example plan — MVP vertical slice
+project "Example House" {
   units: mm
   wallThickness: 150mm
 
   room living {
     at: 0, 0
     size: 5000 x 4000
-    label: "Sala"
+    label: "Living Room"
 
     door mainDoor {
       wall: south

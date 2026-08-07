@@ -1,3 +1,4 @@
+import { getDictionary } from '../../i18n/i18n'
 import { tokenize } from '../lexer/tokenizer'
 import type { Diagnostic, SourceRange, Token, TokenKind } from '../lexer/tokens'
 import type {
@@ -73,6 +74,7 @@ export function parse(source: string): ParseResult {
 class Parser {
   private pos = 0
   private readonly tokens: Token[]
+  private readonly t = getDictionary()
   readonly diagnostics: Diagnostic[]
 
   constructor(tokens: Token[], lexDiagnostics: Diagnostic[]) {
@@ -107,15 +109,15 @@ class Parser {
   private describeKind(kind: TokenKind): string {
     switch (kind) {
       case 'identifier':
-        return 'un identificador'
+        return this.t.nounIdentifier
       case 'number':
-        return 'un número'
+        return this.t.nounNumber
       case 'string':
-        return 'una cadena de texto'
+        return this.t.nounString
       case 'punctuation':
-        return 'un símbolo'
+        return this.t.nounSymbol
       case 'eof':
-        return 'el fin del archivo'
+        return this.t.nounEndOfFile
     }
   }
 
@@ -123,9 +125,9 @@ class Parser {
     if (this.check(kind, text)) return this.advance()
     const cur = this.current()
     const expected = text ? `"${text}"` : this.describeKind(kind)
-    const found = cur.kind === 'eof' ? 'el fin del archivo' : `"${cur.text}"`
+    const found = cur.kind === 'eof' ? this.t.nounEndOfFile : `"${cur.text}"`
     this.diagnostics.push({
-      message: message ?? `Se esperaba ${expected} pero se encontró ${found}`,
+      message: message ?? this.t.expectedButFound(expected, found),
       range: cur.range,
       severity: 'error',
     })
@@ -136,7 +138,7 @@ class Parser {
     return this.expect(
       'identifier',
       undefined,
-      `Se esperaba un identificador para ${contextLabel}`,
+      this.t.expectedIdentifierFor(contextLabel),
     )
   }
 
@@ -147,7 +149,7 @@ class Parser {
       if (!this.check('identifier')) {
         const cur = this.current()
         this.diagnostics.push({
-          message: `Token inesperado "${cur.text || cur.kind}"`,
+          message: this.t.unexpectedToken(cur.text || cur.kind),
           range: cur.range,
           severity: 'error',
         })
@@ -163,7 +165,7 @@ class Parser {
     const keywordToken = this.expect(
       'identifier',
       'project',
-      'Se esperaba la palabra clave "project" al inicio del archivo',
+      this.t.expectedProjectKeyword(),
     )
     const nameToken = this.check('string') ? this.advance() : undefined
     const openBrace = this.expect('punctuation', '{')
@@ -173,7 +175,7 @@ class Parser {
     if (!this.atEnd()) {
       const cur = this.current()
       this.diagnostics.push({
-        message: `Contenido inesperado después del cierre del proyecto: "${cur.text}"`,
+        message: this.t.unexpectedContentAfterProject(cur.text),
         range: cur.range,
         severity: 'error',
       })
@@ -192,12 +194,12 @@ class Parser {
 
   private parseProjectMember(): MemberCst {
     if (this.check('identifier', 'room')) return this.parseRoom()
-    return this.parseProperty(PROJECT_PROPERTIES, 'el proyecto')
+    return this.parseProperty(PROJECT_PROPERTIES, this.t.entityIndefinite.project)
   }
 
   private parseRoom(): DeclarationCst {
     const keywordToken = this.advance()
-    const idToken = this.expectIdentifierName('una habitación')
+    const idToken = this.expectIdentifierName(this.t.entityIndefinite.room)
     const openBrace = this.expect('punctuation', '{')
     const members = this.parseMembers(() => this.parseRoomMember())
     const closeBrace = this.expect('punctuation', '}')
@@ -214,14 +216,30 @@ class Parser {
 
   private parseRoomMember(): MemberCst {
     if (this.check('identifier', 'door'))
-      return this.parseSimpleDeclaration('Door', OPENING_PROPERTIES, 'una puerta')
+      return this.parseSimpleDeclaration(
+        'Door',
+        OPENING_PROPERTIES,
+        this.t.entityIndefinite.door,
+      )
     if (this.check('identifier', 'window'))
-      return this.parseSimpleDeclaration('Window', OPENING_PROPERTIES, 'una ventana')
+      return this.parseSimpleDeclaration(
+        'Window',
+        OPENING_PROPERTIES,
+        this.t.entityIndefinite.window,
+      )
     if (this.check('identifier', 'furniture'))
-      return this.parseSimpleDeclaration('Furniture', FURNITURE_PROPERTIES, 'un mueble')
+      return this.parseSimpleDeclaration(
+        'Furniture',
+        FURNITURE_PROPERTIES,
+        this.t.entityIndefinite.furniture,
+      )
     if (this.check('identifier', 'closet'))
-      return this.parseSimpleDeclaration('Closet', FURNITURE_PROPERTIES, 'un clóset')
-    return this.parseProperty(ROOM_PROPERTIES, 'una habitación')
+      return this.parseSimpleDeclaration(
+        'Closet',
+        FURNITURE_PROPERTIES,
+        this.t.entityIndefinite.closet,
+      )
+    return this.parseProperty(ROOM_PROPERTIES, this.t.entityIndefinite.room)
   }
 
   private parseSimpleDeclaration(
@@ -255,7 +273,7 @@ class Parser {
     let value: ValueCst
     if (valueKind === undefined) {
       this.diagnostics.push({
-        message: `La propiedad "${nameToken.text}" no es válida en ${contextLabel}`,
+        message: this.t.invalidPropertyIn(nameToken.text, contextLabel),
         range: nameToken.range,
         severity: 'error',
       })
@@ -295,7 +313,7 @@ class Parser {
     if (this.check('identifier')) return this.parseEnumValue()
     const cur = this.current()
     this.diagnostics.push({
-      message: `Se esperaba un valor pero se encontró "${cur.text || cur.kind}"`,
+      message: this.t.expectedValueButFound(cur.text || cur.kind),
       range: cur.range,
       severity: 'error',
     })
@@ -304,7 +322,7 @@ class Parser {
 
   private parseNumberToken(unitLabel: string, allowedUnits: Set<string>): Token {
     if (!this.check('number')) {
-      return this.expect('number', undefined, `Se esperaba un número (${unitLabel})`)
+      return this.expect('number', undefined, this.t.expectedNumberFor(unitLabel))
     }
     const token = this.advance()
     const match = /^(-?\d+(?:\.\d+)?)([A-Za-z]*)$/.exec(token.text)
@@ -312,7 +330,7 @@ class Parser {
     if (!allowedUnits.has(unit)) {
       const allowedList = [...allowedUnits].filter(Boolean).join(', ')
       this.diagnostics.push({
-        message: `Unidad "${unit}" no válida para ${unitLabel}; se esperaba una de: ${allowedList} o ninguna`,
+        message: this.t.invalidUnitFor(unit, unitLabel, allowedList),
         range: token.range,
         severity: 'error',
       })
@@ -321,12 +339,12 @@ class Parser {
   }
 
   private parseLength(): LengthValueCst {
-    const token = this.parseNumberToken('una longitud', LENGTH_UNITS)
+    const token = this.parseNumberToken(this.t.unitLabelLength, LENGTH_UNITS)
     return { kind: 'LengthValue', token, range: token.range }
   }
 
   private parseAngle(): AngleValueCst {
-    const token = this.parseNumberToken('un ángulo', ANGLE_UNITS)
+    const token = this.parseNumberToken(this.t.unitLabelAngle, ANGLE_UNITS)
     return { kind: 'AngleValue', token, range: token.range }
   }
 
@@ -349,11 +367,7 @@ class Parser {
 
   private parseSize(): SizeValueCst {
     const width = this.parseLength()
-    const separator = this.expect(
-      'identifier',
-      'x',
-      'Se esperaba el separador "x" entre ancho y largo (ej. "5000mm x 4000mm")',
-    )
+    const separator = this.expect('identifier', 'x', this.t.expectedSizeSeparator())
     const height = this.parseLength()
     return {
       kind: 'SizeValue',

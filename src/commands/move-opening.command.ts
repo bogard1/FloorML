@@ -24,7 +24,7 @@ function findOpening(project: Project, id: string): FoundOpening | undefined {
  * crosses to a different wall, its `wall:` too — patching only those
  * properties' value ranges in the text. */
 export class MoveOpeningCommand implements Command {
-  readonly description = 'Mover apertura'
+  readonly description = 'Move opening'
   private readonly entityId: string
   private readonly target: OpeningPosition
   private original: OpeningPosition | undefined

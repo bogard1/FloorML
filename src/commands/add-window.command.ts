@@ -13,7 +13,7 @@ function findRoom(project: Project, roomId: string) {
 /** Adds a new window to a room with sensible defaults. See AddDoorCommand's
  * doc comment for the insert/undo strategy — identical, mirrored here for windows. */
 export class AddWindowCommand implements Command {
-  readonly description = 'Agregar ventana'
+  readonly description = 'Add window'
   private readonly roomId: string
   private newId: string | undefined
   private inserted: { from: number; length: number } | undefined

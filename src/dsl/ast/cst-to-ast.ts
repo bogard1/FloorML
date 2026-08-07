@@ -1,3 +1,4 @@
+import { getDictionary } from '../../i18n/i18n'
 import type { Diagnostic, Token } from '../lexer/tokens'
 import type {
   AngleValueCst,
@@ -86,7 +87,7 @@ function requireProp(
   const prop = findProp(members, name)
   if (!prop) {
     diagnostics.push({
-      message: `Falta la propiedad requerida "${name}" en ${contextLabel}`,
+      message: getDictionary().missingRequiredProperty(name, contextLabel),
       range: idToken.range,
       severity: 'error',
     })
@@ -141,7 +142,7 @@ function resolveUnitsEnum(
   const text = prop.value.token.text
   if (text === 'mm' || text === 'cm' || text === 'm') return text
   diagnostics.push({
-    message: `Unidad de proyecto no válida: "${text}"; se esperaba mm, cm o m`,
+    message: getDictionary().invalidProjectUnit(text),
     range: prop.value.range,
     severity: 'error',
   })
@@ -160,7 +161,7 @@ function resolveRoom(
   projectWallThickness: number,
   diagnostics: Diagnostic[],
 ): RoomAst {
-  const contextLabel = `la habitación "${decl.idToken.text}"`
+  const contextLabel = `${getDictionary().entityNoun.room} "${decl.idToken.text}"`
   const atProp = requireProp(decl.members, 'at', contextLabel, decl.idToken, diagnostics)
   const sizeProp = requireProp(
     decl.members,
@@ -219,7 +220,7 @@ function resolveOpening(
   units: LengthUnit,
   diagnostics: Diagnostic[],
 ): OpeningAst {
-  const contextLabel = `${kind === 'door' ? 'la puerta' : 'la ventana'} "${decl.idToken.text}"`
+  const contextLabel = `${getDictionary().entityNoun[kind]} "${decl.idToken.text}"`
   const wallProp = requireProp(
     decl.members,
     'wall',
@@ -248,7 +249,7 @@ function resolveOpening(
   const wall = wallProp ? (wallProp.value as EnumValueCst).token.text : 'south'
   if (wallProp && !WALL_SIDES.has(wall)) {
     diagnostics.push({
-      message: `Muro "${wall}" no válido en ${contextLabel}; se esperaba north, south, east o west`,
+      message: getDictionary().invalidWallIn(wall, contextLabel),
       range: wallProp.value.range,
       severity: 'error',
     })
@@ -257,7 +258,7 @@ function resolveOpening(
   const swing = swingProp ? (swingProp.value as EnumValueCst).token.text : undefined
   if (swingProp && swing !== undefined && !SWING_TYPES.has(swing)) {
     diagnostics.push({
-      message: `Tipo de apertura "${swing}" no válido en ${contextLabel}`,
+      message: getDictionary().invalidSwingTypeIn(swing, contextLabel),
       range: swingProp.value.range,
       severity: 'error',
     })
@@ -284,7 +285,7 @@ function resolveFurniture(
   units: LengthUnit,
   diagnostics: Diagnostic[],
 ): FurnitureAst {
-  const contextLabel = `${kind === 'furniture' ? 'el mueble' : 'el clóset'} "${decl.idToken.text}"`
+  const contextLabel = `${getDictionary().entityNoun[kind]} "${decl.idToken.text}"`
   const atProp = requireProp(decl.members, 'at', contextLabel, decl.idToken, diagnostics)
   const sizeProp = requireProp(
     decl.members,

@@ -17,7 +17,7 @@ function findRoom(project: Project, roomId: string) {
  * and doesn't depend on a reparse having already re-indexed it.
  */
 export class AddDoorCommand implements Command {
-  readonly description = 'Agregar puerta'
+  readonly description = 'Add door'
   private readonly roomId: string
   private newId: string | undefined
   private inserted: { from: number; length: number } | undefined

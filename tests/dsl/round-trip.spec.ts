@@ -46,7 +46,12 @@ describe('round-trip through a graphical patch: parse -> domain -> patch -> pars
     const project = astToDomain(ast)
 
     const command = new MoveElementCommand('sofa1', { x: 1500, y: 700 })
-    const edits = command.do({ project, cstIndex: buildCstIndex(cst) })
+    const edits = command.do({
+      project,
+      cst,
+      sourceText: CANONICAL,
+      cstIndex: buildCstIndex(cst),
+    })
     const [edit] = edits
     const patchedText =
       CANONICAL.slice(0, edit!.from) + edit!.insert + CANONICAL.slice(edit!.to)
@@ -70,6 +75,8 @@ describe('round-trip through a graphical patch: parse -> domain -> patch -> pars
     const command = new MoveElementCommand('sofa1', { x: 1500, y: 700 })
     const [edit] = command.do({
       project: astToDomain(cstToAst(cst).ast),
+      cst,
+      sourceText: CANONICAL,
       cstIndex: buildCstIndex(cst),
     })
     const patchedText =
@@ -85,7 +92,12 @@ describe('round-trip through a graphical patch: parse -> domain -> patch -> pars
     const { cst } = parse(CANONICAL)
     const project = astToDomain(cstToAst(cst).ast)
     const command = new MoveElementCommand('sofa1', { x: 1500, y: 700 })
-    const [edit] = command.do({ project, cstIndex: buildCstIndex(cst) })
+    const [edit] = command.do({
+      project,
+      cst,
+      sourceText: CANONICAL,
+      cstIndex: buildCstIndex(cst),
+    })
     const patchedText =
       CANONICAL.slice(0, edit!.from) + edit!.insert + CANONICAL.slice(edit!.to)
 
@@ -98,7 +110,12 @@ describe('round-trip through a graphical patch: parse -> domain -> patch -> pars
     const { cst } = parse(CANONICAL)
     const project = astToDomain(cstToAst(cst).ast)
     const command = new MoveElementCommand('sofa1', { x: 1500, y: 700 })
-    const [edit] = command.do({ project, cstIndex: buildCstIndex(cst) })
+    const [edit] = command.do({
+      project,
+      cst,
+      sourceText: CANONICAL,
+      cstIndex: buildCstIndex(cst),
+    })
     const patchedText =
       CANONICAL.slice(0, edit!.from) + edit!.insert + CANONICAL.slice(edit!.to)
 

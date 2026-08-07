@@ -5,7 +5,7 @@ import { buildEntityIndex } from '../domain/entity-index'
 import type { TextEdit } from './command'
 
 /** Generates the first `${prefix}N` (N starting at 1) not already used by any
- * entity in the project — ids are a flat, global namespace (see riesgo #2). */
+ * entity in the project — ids are a flat, global namespace (see risk #2). */
 export function generateUniqueId(project: Project, prefix: string): string {
   const { index } = buildEntityIndex(project)
   let n = 1

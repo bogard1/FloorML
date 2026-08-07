@@ -12,7 +12,7 @@ function buildContext(source: string): CommandContext {
   const { cst } = parse(source)
   const { ast } = cstToAst(cst)
   const project = astToDomain(ast)
-  return { project, cstIndex: buildCstIndex(cst) }
+  return { project, cst, sourceText: source, cstIndex: buildCstIndex(cst) }
 }
 
 function findDoor(ctx: CommandContext) {

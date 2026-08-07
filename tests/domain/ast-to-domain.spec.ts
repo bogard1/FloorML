@@ -89,7 +89,7 @@ describe('cstToAst', () => {
   it('reports a diagnostic for an invalid wall side', () => {
     const source = `project "P" {\n  room r {\n    at: 0, 0\n    size: 1000 x 1000\n    door d {\n      wall: northwest\n      offset: 0\n      width: 100\n    }\n  }\n}\n`
     const { diagnostics } = buildProject(source)
-    expect(diagnostics.some((d) => /[Mm]uro/.test(d.message))).toBe(true)
+    expect(diagnostics.some((d) => /[Ww]all/.test(d.message))).toBe(true)
   })
 })
 

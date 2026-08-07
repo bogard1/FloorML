@@ -37,7 +37,7 @@ function formatCoordinate(at: Point): string {
 /** Moves a furniture/closet to a new local (room-relative) position, patching
  * only the `at:` property's value range in the source text. */
 export class MoveElementCommand implements Command {
-  readonly description = 'Mover elemento'
+  readonly description = 'Move element'
   private readonly entityId: string
   private readonly targetAt: Point
   private originalAt: Point | undefined

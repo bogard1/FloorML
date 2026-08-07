@@ -9,7 +9,7 @@ import { useProjectStore } from '../store/project-store'
  * user typing. The listener below uses it to avoid a sync loop: an
  * app-originated edit only refreshes the CST index (silent reparse), it
  * never re-derives the domain model or diagnostics from the new text (see
- * estrategia de sincronización bidireccional, "Prevención de loops").
+ * the bidirectional sync strategy, "Loop prevention").
  */
 export const originAnnotation = Annotation.define<'app'>()
 

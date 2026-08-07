@@ -51,7 +51,7 @@ function formatCoordinate(at: Point): string {
  * i.e. only when the furniture's local origin actually moves.
  */
 export class ResizeElementCommand implements Command {
-  readonly description = 'Redimensionar elemento'
+  readonly description = 'Resize element'
   private readonly entityId: string
   private readonly target: ResizeTarget
   private original: ResizeTarget | undefined

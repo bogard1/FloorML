@@ -97,7 +97,7 @@ describe('parse', () => {
   it('reports a diagnostic for an invalid unit suffix', () => {
     const source = `project "P" {\n  wallThickness: 150xyz\n}\n`
     const { diagnostics } = parse(source)
-    expect(diagnostics.some((d) => /[Uu]nidad/.test(d.message))).toBe(true)
+    expect(diagnostics.some((d) => /[Uu]nit/.test(d.message))).toBe(true)
   })
 
   it('reports a diagnostic for an unknown property in a given context', () => {
@@ -117,7 +117,7 @@ describe('parse', () => {
   it('reports a diagnostic when the size separator "x" is missing', () => {
     const source = `project "P" {\n  room a {\n    size: 1000 2000\n  }\n}\n`
     const { diagnostics } = parse(source)
-    expect(diagnostics.some((d) => /separador/.test(d.message))).toBe(true)
+    expect(diagnostics.some((d) => /separator/.test(d.message))).toBe(true)
   })
 
   it('reports a diagnostic for an unclosed room block', () => {

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import App from '../../src/App'
 import { useProjectStore } from '@store/project-store'
 import { applyTextEdits } from '@editor/apply-edits'
+import { loadLastPlan } from '@persistence/local-storage'
 
 beforeEach(() => {
   // jsdom has no SVG geometry engine (getScreenCTM/createSVGPoint are missing),
@@ -136,5 +137,39 @@ describe('App smoke test', () => {
     expect(match).not.toBeNull()
     // A well-formed "N, N" pair — not a doubled/concatenated value.
     expect(match![1]).toMatch(/^-?\d+, -?\d+$/)
+  })
+
+  it('persists edits to localStorage and restores them on the next mount (page reload)', async () => {
+    const first = render(<App />)
+    await waitFor(() => {
+      expect(useProjectStore.getState().project.rooms).toHaveLength(1)
+    })
+    // The starter itself gets autosaved on first load, before any edit.
+    await waitFor(() => {
+      expect(loadLastPlan()).toContain('at: 500, 300')
+    })
+
+    const sofa = document.querySelector('[data-entity-id="sofa1"]')!
+    fireEvent.mouseDown(sofa, { clientX: 100, clientY: 100, button: 0 })
+    fireEvent.mouseMove(window, { clientX: 400, clientY: 350 })
+    fireEvent.mouseUp(window, { clientX: 400, clientY: 350 })
+
+    await waitFor(() => {
+      expect(useProjectStore.getState().sourceText).not.toContain('at: 500, 300')
+    })
+    const draggedSource = useProjectStore.getState().sourceText
+    await waitFor(() => {
+      expect(loadLastPlan()).toBe(draggedSource)
+    })
+
+    first.unmount()
+
+    // Simulates reopening the site: a brand-new mount should restore the
+    // saved plan instead of falling back to the starter example.
+    render(<App />)
+    await waitFor(() => {
+      expect(useProjectStore.getState().sourceText).toBe(draggedSource)
+    })
+    expect(useProjectStore.getState().sourceText).not.toContain('at: 500, 300')
   })
 })

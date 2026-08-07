@@ -37,7 +37,8 @@
       "@store/*": ["./src/store/*"],
       "@editor/*": ["./src/editor/*"],
       "@canvas/*": ["./src/canvas/*"],
-      "@components/*": ["./src/components/*"]
+      "@components/*": ["./src/components/*"],
+      "@persistence/*": ["./src/persistence/*"]
     }
   },
   "include": ["src"]

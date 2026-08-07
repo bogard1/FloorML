@@ -16,7 +16,7 @@ function findRoom(project: Project, roomId: string) {
  * mirrored here for furniture. Successive additions are staggered slightly
  * so they don't land exactly on top of each other. */
 export class AddFurnitureCommand implements Command {
-  readonly description = 'Agregar mueble'
+  readonly description = 'Add furniture'
   private readonly roomId: string
   private newId: string | undefined
   private inserted: { from: number; length: number } | undefined

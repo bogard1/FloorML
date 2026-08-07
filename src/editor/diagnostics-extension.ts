@@ -23,7 +23,7 @@ function toCmDiagnostics(
 }
 
 /** Mirrors the store's diagnostics into CodeMirror's lint gutter/underlines,
- * with line/column-accurate ranges (see criterios de aceptación del MVP). */
+ * with line/column-accurate ranges (see MVP acceptance criteria). */
 export function createDiagnosticsExtension(): Extension {
   return ViewPlugin.define((view) => {
     const apply = (diagnostics: FloorMLDiagnostic[]): void => {

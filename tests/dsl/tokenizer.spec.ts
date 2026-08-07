@@ -66,19 +66,19 @@ describe('tokenize', () => {
     const { diagnostics } = tokenize('label: "unterminated\n')
     expect(diagnostics).toHaveLength(1)
     expect(diagnostics[0]?.severity).toBe('error')
-    expect(diagnostics[0]?.message).toMatch(/sin cerrar/)
+    expect(diagnostics[0]?.message).toMatch(/Unterminated/)
   })
 
   it('reports an unterminated block comment with an error diagnostic', () => {
     const { diagnostics } = tokenize('/* never closed')
     expect(diagnostics).toHaveLength(1)
-    expect(diagnostics[0]?.message).toMatch(/sin cerrar/)
+    expect(diagnostics[0]?.message).toMatch(/Unterminated/)
   })
 
   it('reports unexpected characters but keeps tokenizing', () => {
     const { tokens, diagnostics } = tokenize('room @ living')
     expect(diagnostics).toHaveLength(1)
-    expect(diagnostics[0]?.message).toMatch(/Carácter inesperado/)
+    expect(diagnostics[0]?.message).toMatch(/Unexpected character/)
     const significant = tokens.filter((t) => t.kind !== 'eof')
     expect(significant.map((t) => t.text)).toEqual(['room', '@', 'living'])
   })
@@ -107,7 +107,7 @@ describe('tokenize', () => {
   it('does not treat a bare "-" (not followed by a digit) as part of a number', () => {
     const { tokens, diagnostics } = tokenize('- 5')
     expect(diagnostics).toHaveLength(1)
-    expect(diagnostics[0]?.message).toMatch(/Carácter inesperado/)
+    expect(diagnostics[0]?.message).toMatch(/Unexpected character/)
     const significant = tokens.filter((t) => t.kind !== 'eof')
     expect(significant.map((t) => t.text)).toEqual(['-', '5'])
   })

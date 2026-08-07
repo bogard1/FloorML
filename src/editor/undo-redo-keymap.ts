@@ -4,7 +4,7 @@ import { applyTextEdits } from './apply-edits'
 import { useProjectStore } from '../store/project-store'
 
 /** Mod-z / Mod-y route through the CommandBus — the single undo/redo source —
- * rather than CodeMirror's own history (which is not included; see riesgo #6). */
+ * rather than CodeMirror's own history (which is not included; see risk #6). */
 export const undoRedoKeymap: KeyBinding[] = [
   {
     key: 'Mod-z',
