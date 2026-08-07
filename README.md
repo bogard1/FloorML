@@ -1,10 +1,153 @@
 # FloorML
 
+**[Open the live app →](https://bogard1.github.io/FloorML/)**
+
 FloorML is a web app for designing simple architectural floor plans (homes, offices) from a custom declarative text language (`.floorml`), with **bidirectional synchronization** between the text and a 2D graphical editor: editing the code updates the plan, and dragging elements in the plan rewrites the code — preserving comments and formatting.
 
-This repository contains the working MVP prototype ("vertical slice"): a code editor, a room with a door, a window, and pieces of furniture, SVG rendering, selection synchronized in both directions, and graphical add/move/resize/delete with automatic file updates, undo/redo, and localStorage persistence of the last plan.
+Everything runs in the browser — there's no server, no account, and no install required. Your plan is autosaved to `localStorage` as you work, so it's still there the next time you open the page.
 
-## Architecture
+## Making your own plan
+
+Open the [live app](https://bogard1.github.io/FloorML/) and it loads with a small example plan already on screen — a living room with a door, a window, and two pieces of furniture. From there you can either edit the text on the left, or interact with the drawing on the right; each stays in sync with the other.
+
+### The two ways to edit
+
+- **Text**: type in the editor. As soon as you stop typing, the plan on the right updates. If there's a syntax or validation error, it's shown inline (with line/column) and the drawing keeps showing your last valid plan until you fix it.
+- **Graphically**: click a room, door, window, or piece of furniture to select it (this also jumps the text cursor to the matching block). Drag it to move it; drag its corner handles to resize it. Use **+ Door**, **+ Window**, **+ Furniture** in the toolbar to add a new one to the selected (or first) room, and **Delete** to remove the current selection. Every graphical action rewrites only the exact line it affects — your comments and formatting elsewhere are left untouched.
+
+Undo (`Ctrl+Z` / `Cmd+Z`) and redo (`Ctrl+Y` / `Cmd+Y`) work for both kinds of edits through a single shared history.
+
+### Anatomy of a `.floorml` file
+
+A file is one `project`, containing one or more `room` blocks. Positions and sizes are numbers in millimeters by default (override the project's default unit per-value with `mm`, `cm`, or `m`, e.g. `3.5m`). `//` starts a line comment; `/* ... */` a block comment.
+
+```floorml
+// A comment describing the plan
+project "My House" {
+  units: mm             // default unit for values that omit one — mm | cm | m
+  wallThickness: 150mm  // default wall thickness for every room below
+
+  room living {
+    at: 0, 0             // top-left corner, in project coordinates
+    size: 5000 x 4000     // width x height
+    label: "Living Room"  // optional, shown on the drawing
+
+    door mainDoor {
+      wall: south          // north | south | east | west
+      offset: 1200mm       // distance from the wall's left/top corner
+      width: 900mm
+      swing: in-left        // optional: in-left | in-right | out-left | out-right | sliding | none
+    }
+
+    window win1 {
+      wall: north
+      offset: 800mm
+      width: 1200mm
+      height: 1000mm  // optional
+      sill: 900mm      // optional: height of the sill off the floor
+    }
+
+    furniture sofa1 {
+      type: sofa       // optional, free text — just used as a fallback label
+      at: 500, 300      // position local to the room, top-left corner
+      size: 2000 x 900
+      rotation: 0deg    // optional, defaults to 0
+    }
+  }
+}
+```
+
+Every `room`, `door`, `window`, `furniture`, and `closet` needs an identifier right after its keyword (`room living`, `door mainDoor`, ...) — that's what you'll see used as its id everywhere (selection, undo history, error messages). Ids must be unique across the _whole_ project, not just within a room.
+
+### DSL reference
+
+**`project`** — `project "optional name" { ... }`
+
+| Property        | Required | Default | Notes                                       |
+| --------------- | -------- | ------- | ------------------------------------------- |
+| `units`         | no       | `mm`    | `mm`, `cm`, or `m`                          |
+| `wallThickness` | no       | `100mm` | Inherited by rooms that don't set their own |
+
+**`room <id>`** — declared inside `project`; can contain `door`, `window`, `furniture`, and `closet` blocks.
+
+| Property        | Required | Default                   | Notes                     |
+| --------------- | -------- | ------------------------- | ------------------------- |
+| `at`            | yes      | —                         | `x, y`, top-left corner   |
+| `size`          | yes      | —                         | `width x height`          |
+| `label`         | no       | —                         | Text shown on the drawing |
+| `wallThickness` | no       | project's `wallThickness` |                           |
+
+**`door <id>` / `window <id>`** — declared inside a `room`; the opening is projected onto the chosen wall at `offset`.
+
+| Property               | Required | Default | Notes                                                                  |
+| ---------------------- | -------- | ------- | ---------------------------------------------------------------------- |
+| `wall`                 | yes      | —       | `north`, `south`, `east`, or `west`                                    |
+| `offset`               | yes      | —       | Distance along the wall from its left/top corner to the opening's edge |
+| `width`                | yes      | —       |                                                                        |
+| `height`               | no       | —       |                                                                        |
+| `swing` _(door only)_  | no       | —       | `in-left`, `in-right`, `out-left`, `out-right`, `sliding`, or `none`   |
+| `sill` _(window only)_ | no       | —       | Height of the sill above the floor                                     |
+
+**`furniture <id>` / `closet <id>`** — declared inside a `room`.
+
+| Property   | Required | Default | Notes                                                             |
+| ---------- | -------- | ------- | ----------------------------------------------------------------- |
+| `at`       | yes      | —       | `x, y`, top-left corner, local to the room                        |
+| `size`     | yes      | —       | `width x height`, before rotation                                 |
+| `type`     | no       | —       | Free text, e.g. `sofa`, `table`, `bed` — used as a fallback label |
+| `rotation` | no       | `0deg`  |                                                                   |
+| `label`    | no       | —       | Text shown on the drawing (overrides `type`)                      |
+
+A door/window that extends past the end of its wall, furniture that falls outside its room, two openings overlapping on the same wall, two rooms overlapping, and duplicate ids are all flagged as errors or warnings while you edit.
+
+### Language
+
+The toolbar's **EN / ES** toggle switches both the UI and every diagnostic message between English and Spanish. Your choice is remembered across visits.
+
+## Current limitations
+
+- Rectangular rooms only.
+- No zoom/pan or visual grid (there is 50mm grid snapping while dragging).
+- No graphical rotation of furniture — set `rotation` in the text instead.
+- Rooms and closets can't be added or duplicated from the graphical interface — only doors, windows, and furniture can, and any element can be deleted; adding rooms/closets or duplicating anything still requires editing the text.
+- No export to SVG/PNG/PDF, and no saving/opening `.floorml` files from disk — only the last plan is autosaved to `localStorage`, in your browser, on your device.
+- Furniture-to-furniture collisions aren't flagged (only overlap with the room's bounds is).
+
+## Roadmap
+
+1. Graphical rotation of furniture.
+2. Add/duplicate rooms and closets from the plan.
+3. Zoom, pan, and a visual grid with configurable snapping.
+4. Save/open `.floorml` files (File System Access API / download-upload) and richer persistence (IndexedDB).
+5. Export to SVG, PNG, and PDF.
+6. Non-rectangular rooms (arbitrary polygons).
+7. Spatial relationships in the DSL (`eastOf`, `sharesWallWith`, etc.) as an alternative to absolute coordinates.
+8. Performance optimization at 100+ rooms / 1000+ objects (viewport virtualization, possible Canvas fallback).
+
+## Development
+
+Requires Node.js 20+ and npm.
+
+```bash
+npm install
+npm run dev   # http://localhost:5173
+```
+
+| Command                | Description                               |
+| ---------------------- | ----------------------------------------- |
+| `npm run dev`          | Development server with HMR               |
+| `npm run build`        | Typecheck + production build to `dist/`   |
+| `npm run preview`      | Serve the production build locally        |
+| `npm run test`         | Run the test suite (Vitest) once          |
+| `npm run test:watch`   | Tests in watch mode                       |
+| `npm run typecheck`    | Strict-mode TypeScript typecheck, no emit |
+| `npm run lint`         | ESLint                                    |
+| `npm run format`       | Format the code with Prettier             |
+| `npm run format:check` | Check formatting without modifying files  |
+
+Pushes to `main` build and publish the site to GitHub Pages automatically (see `.github/workflows/deploy.yml`).
+
+### Architecture
 
 ```
 DSL (text)
@@ -34,78 +177,13 @@ Domain Model (Project, Room, Wall, Door, Window, Furniture)
 - **`src/canvas/`** — SVG rendering of the plan, drag-to-move, and resize handles.
 - **`src/i18n/`** — translation dictionaries (English/Spanish) and the active-language state, read by the DSL/domain layers (diagnostic messages) and by the UI.
 
-### Loop-free bidirectional synchronization
+#### Loop-free bidirectional synchronization
 
 - **Text → Model**: every editor change is debounced (200ms) and triggers a full reparse that replaces `sourceText`/`cst`/`ast`/`project`/`diagnostics`. If the new text has blocking errors, **`project` is not replaced** — the plan keeps showing the last valid state while the user fixes the error (with diagnostics already updated).
 - **Model → Text**: a `Command` (e.g. `MoveElementCommand`) mutates `project` directly and generates a text patch. That patch is applied to the editor as a CodeMirror transaction **tagged with `origin: 'app'`**. The sync listener detects that tag and, instead of triggering a full reparse, only refreshes the `id → CstNode` index (a silent reparse) — the domain model was already mutated directly by the command and is not re-derived from the text, avoiding an update cycle.
 - **Stable ids**: every entity (`room`, `door`, `window`, `furniture`, `closet`) uses the identifier the user writes in the DSL as its stable id, in a flat namespace global to the project. That same id links the CST node, the domain model node, the SVG element (`data-entity-id`), and the selection.
 
-## Installation
-
-Requires Node.js 20+ and npm.
-
-```bash
-npm install
-```
-
-## Commands
-
-| Command                | Description                               |
-| ---------------------- | ----------------------------------------- |
-| `npm run dev`          | Development server with HMR               |
-| `npm run build`        | Typecheck + production build to `dist/`   |
-| `npm run preview`      | Serve the production build locally        |
-| `npm run test`         | Run the test suite (Vitest) once          |
-| `npm run test:watch`   | Tests in watch mode                       |
-| `npm run typecheck`    | Strict-mode TypeScript typecheck, no emit |
-| `npm run lint`         | ESLint                                    |
-| `npm run format`       | Format the code with Prettier             |
-| `npm run format:check` | Check formatting without modifying files  |
-
-## DSL example
-
-```floorml
-project "Example House" {
-  units: mm
-  wallThickness: 150mm
-
-  room living {
-    at: 0, 0
-    size: 5000 x 4000
-    label: "Living Room"
-
-    door mainDoor {
-      wall: south
-      offset: 1200mm
-      width: 900mm
-      swing: in-left
-    }
-
-    window win1 {
-      wall: north
-      offset: 800mm
-      width: 1200mm
-      height: 1000mm
-      sill: 900mm
-    }
-
-    furniture sofa1 {
-      type: sofa
-      at: 500, 300
-      size: 2000 x 900
-      rotation: 0deg
-    }
-  }
-}
-```
-
-The full example lives in `src/examples/starter.floorml` and loads automatically when the app opens (use the **"Reset example"** button in the top toolbar to restore it).
-
-## Internationalization
-
-The UI and every diagnostic message (lexer, parser, validation) are available in English and Spanish. The language toggle (EN/ES) sits at the right end of the toolbar; the choice persists across reloads via `localStorage`. Diagnostics are generated in the active language by a plain, non-React language store (`src/i18n/language.ts`) so that pure DSL/domain code can read it without depending on React or Zustand; switching languages re-runs the current parse so on-screen diagnostics update immediately.
-
-## Key decisions
+### Key decisions
 
 - **Custom recursive-descent parser** (not Chevrotain/Peggy/Lezer): full control over error messages, and required for the lossless CST that incremental patching depends on.
 - **CodeMirror 6** over Monaco: its `ChangeSet`/`Transaction` model maps directly onto minimal-patch generation and automatically preserves cursor/selection/scroll. The native `history()` extension is deliberately excluded — `CommandBus` is the single source of undo/redo.
@@ -113,26 +191,3 @@ The UI and every diagnostic message (lexer, parser, validation) are available in
 - **Integer millimeters** as the single internal unit: avoids floating-point rounding errors in geometric comparisons. The UI can display cm/m as a presentation-layer conversion.
 - **Flat, global id namespace**: moving an entity between rooms doesn't require renaming it.
 - **Dictionary-based i18n with no runtime templating**: parameterized messages are plain TypeScript functions (e.g. `duplicateId: (id: string) => ...`) checked against a shared `Dictionary` interface, so a missing or mistyped translation key is a compile-time error rather than a runtime gap.
-
-The full technical proposal (technology comparison, EBNF grammar, AST/domain model, format-preservation strategy, technical risks) was written up as a plan prior to implementation.
-
-## Current limitations
-
-- Rectangular rooms only (the model already uses `Polygon` internally, but the DSL doesn't yet support arbitrary vertices).
-- No zoom/pan or visual grid on the plan (50mm grid snapping is active while dragging).
-- No graphical rotation of furniture (move and resize are supported via drag; rotation is only settable in the text).
-- Rooms and closets can't be added or duplicated from the graphical interface — only doors, windows, and furniture can be added there, and any element can be deleted; adding rooms/closets or duplicating elements still requires editing the text.
-- No export to SVG/PNG/PDF, and no saving/opening `.floorml` files from disk (only the last plan is autosaved to `localStorage`).
-- Full reparse (not incremental) on every patch — fine at this scale, but not optimized for very large files.
-- Furniture-to-furniture collision doesn't block editing (only overlap with room bounds is flagged as a visual warning).
-
-## Roadmap
-
-1. Graphical rotation of furniture.
-2. Add/duplicate rooms and closets from the plan.
-3. Zoom, pan, and a visual grid with configurable snapping.
-4. Save/open `.floorml` files (File System Access API / download-upload) and richer persistence (IndexedDB).
-5. Export to SVG, PNG, and PDF.
-6. Non-rectangular rooms (arbitrary polygons).
-7. Spatial relationships in the DSL (`eastOf`, `sharesWallWith`, etc.) as an alternative to absolute coordinates.
-8. Performance optimization at 100+ rooms / 1000+ objects (viewport virtualization, possible Canvas fallback).
