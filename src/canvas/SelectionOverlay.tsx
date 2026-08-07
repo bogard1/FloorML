@@ -49,6 +49,7 @@ export function SelectionOverlay({
 
   return (
     <rect
+      data-export-exclude="true"
       x={bounds.x - MARGIN_MM}
       y={bounds.y - MARGIN_MM}
       width={bounds.width + MARGIN_MM * 2}

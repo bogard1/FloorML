@@ -42,6 +42,7 @@ export function FloorPlanSvg(): JSX.Element {
   const project = useProjectStore((s) => s.project)
   const selectedId = useProjectStore((s) => s.selectedId)
   const select = useProjectStore((s) => s.select)
+  const setSvgElement = useProjectStore((s) => s.setSvgElement)
   const viewBox = computeViewBox(project.rooms)
 
   function handleClick(event: MouseEvent<SVGSVGElement>): void {
@@ -61,6 +62,7 @@ export function FloorPlanSvg(): JSX.Element {
 
   return (
     <svg
+      ref={(element) => setSvgElement(element ?? undefined)}
       viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
       width="100%"
       height="100%"

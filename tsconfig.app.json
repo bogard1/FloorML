@@ -38,7 +38,8 @@
       "@editor/*": ["./src/editor/*"],
       "@canvas/*": ["./src/canvas/*"],
       "@components/*": ["./src/components/*"],
-      "@persistence/*": ["./src/persistence/*"]
+      "@persistence/*": ["./src/persistence/*"],
+      "@files/*": ["./src/files/*"]
     }
   },
   "include": ["src"]

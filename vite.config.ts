@@ -17,6 +17,7 @@ export default defineConfig({
       '@canvas': fileURLToPath(new URL('./src/canvas', import.meta.url)),
       '@components': fileURLToPath(new URL('./src/components', import.meta.url)),
       '@persistence': fileURLToPath(new URL('./src/persistence', import.meta.url)),
+      '@files': fileURLToPath(new URL('./src/files', import.meta.url)),
     },
   },
 })

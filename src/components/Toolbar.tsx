@@ -1,4 +1,5 @@
-import type { JSX } from 'react'
+import { useRef } from 'react'
+import type { ChangeEvent, JSX } from 'react'
 import starterSource from '../examples/starter.floorml?raw'
 import { useProjectStore } from '../store/project-store'
 import { dispatchAndApply } from '../editor/dispatch-command'
@@ -7,6 +8,8 @@ import { AddDoorCommand, AddFurnitureCommand, AddWindowCommand } from '../comman
 import type { Project } from '../domain/model'
 import type { Language } from '../i18n/language'
 import { useTranslation } from '../i18n/useTranslation'
+import { downloadTextFile, sanitizeFilename } from '../files/download'
+import { serializeFloorPlanSvg } from '../canvas/svg-export'
 import { LanguageSelect } from './LanguageSelect'
 
 /** Which room a toolbar "add" button should target: the room containing the
@@ -37,6 +40,8 @@ export function Toolbar(): JSX.Element {
   const loadSource = useProjectStore((s) => s.loadSource)
   const diagnostics = useProjectStore((s) => s.diagnostics)
   const project = useProjectStore((s) => s.project)
+  const sourceText = useProjectStore((s) => s.sourceText)
+  const svgElement = useProjectStore((s) => s.svgElement)
   const selectedId = useProjectStore((s) => s.selectedId)
   const select = useProjectStore((s) => s.select)
   const language = useProjectStore((s) => s.language)
@@ -44,6 +49,7 @@ export function Toolbar(): JSX.Element {
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length
   const warningCount = diagnostics.length - errorCount
   const targetRoomId = resolveTargetRoomId(project, selectedId)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   function addDoor(): void {
     if (!targetRoomId) return
@@ -68,6 +74,28 @@ export function Toolbar(): JSX.Element {
 
   function deleteSelected(): void {
     deleteSelectedEntity()
+  }
+
+  function openFile(): void {
+    fileInputRef.current?.click()
+  }
+
+  async function handleFileChosen(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    loadSource(await file.text())
+  }
+
+  function downloadFile(): void {
+    const filename = `${sanitizeFilename(project.name, 'plan')}.floorml`
+    downloadTextFile(filename, sourceText, 'text/plain')
+  }
+
+  function downloadSvg(): void {
+    if (!svgElement) return
+    const filename = `${sanitizeFilename(project.name, 'plan')}.svg`
+    downloadTextFile(filename, serializeFloorPlanSvg(svgElement), 'image/svg+xml')
   }
 
   function statusText(): string {
@@ -105,6 +133,23 @@ export function Toolbar(): JSX.Element {
       </button>
       <button type="button" disabled={!selectedId} onClick={deleteSelected}>
         {t.ui.delete}
+      </button>
+      <span style={{ width: 1, alignSelf: 'stretch', background: '#ffffff22' }} />
+      <button type="button" onClick={openFile}>
+        {t.ui.openFile}
+      </button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".floorml"
+        style={{ display: 'none' }}
+        onChange={handleFileChosen}
+      />
+      <button type="button" onClick={downloadFile}>
+        {t.ui.downloadFile}
+      </button>
+      <button type="button" disabled={!svgElement} onClick={downloadSvg}>
+        {t.ui.downloadSvg}
       </button>
       <span
         style={{

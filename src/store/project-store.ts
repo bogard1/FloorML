@@ -35,6 +35,10 @@ export interface ProjectStoreState extends ParsedDocument {
   /** The live CodeMirror view, set by CodeMirrorEditor on mount. Lets code outside
    * the editor component (selection sync, drag handlers) dispatch transactions to it. */
   editorView: EditorView | undefined
+  /** The live plan `<svg>` element, set by FloorPlanSvg on mount. Lets the
+   * toolbar's "Export SVG" button serialize the current render without the
+   * canvas component needing to know anything about file downloads. */
+  svgElement: SVGSVGElement | undefined
   /** True while a user text edit is debounced and not yet reparsed. Graphical
    * interactions (drag) check this and refuse to start (risk #7: race condition
    * between graphical editing and text editing). */
@@ -56,6 +60,7 @@ export interface ProjectStoreState extends ParsedDocument {
 
   select: (id: string | undefined) => void
   setEditorView: (view: EditorView | undefined) => void
+  setSvgElement: (element: SVGSVGElement | undefined) => void
   setPendingTextEdit: (pending: boolean) => void
   /** Switches the UI language and immediately re-derives `diagnostics` in it
    * (diagnostic messages are generated fresh on every parse, reading whatever
@@ -76,6 +81,7 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
   selectedId: undefined,
   commandBus: new CommandBus(),
   editorView: undefined,
+  svgElement: undefined,
   pendingTextEdit: false,
   language: DEFAULT_LANGUAGE,
 
@@ -102,6 +108,10 @@ export const useProjectStore = create<ProjectStoreState>()((set, get) => ({
 
   setEditorView(view) {
     set({ editorView: view })
+  },
+
+  setSvgElement(element) {
+    set({ svgElement: element })
   },
 
   setPendingTextEdit(pending) {

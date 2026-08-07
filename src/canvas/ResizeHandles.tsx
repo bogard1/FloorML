@@ -27,6 +27,7 @@ export function ResizeHandles({ corners, onMouseDown }: ResizeHandlesProps): JSX
         return (
           <rect
             key={cornerIndex}
+            data-export-exclude="true"
             x={corner.x - HANDLE_SIZE_MM / 2}
             y={corner.y - HANDLE_SIZE_MM / 2}
             width={HANDLE_SIZE_MM}

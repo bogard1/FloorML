@@ -72,6 +72,9 @@ export interface Dictionary {
     addWindow: string
     addFurniture: string
     delete: string
+    openFile: string
+    downloadFile: string
+    downloadSvg: string
     noErrors: string
     errorsCount: (count: number) => string
     warningsCount: (count: number) => string
