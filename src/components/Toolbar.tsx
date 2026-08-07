@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import type { ChangeEvent, JSX } from 'react'
 import starterSource from '../examples/starter.floorml?raw'
+import logoUrl from '../assets/logo.png'
 import { useProjectStore } from '../store/project-store'
 import { dispatchAndApply } from '../editor/dispatch-command'
 import { deleteSelectedEntity } from '../editor/delete-selected'
@@ -118,6 +119,7 @@ export function Toolbar(): JSX.Element {
         borderBottom: '1px solid #ffffff22',
       }}
     >
+      <img src={logoUrl} alt="" height={28} style={{ display: 'block' }} />
       <strong>FloorML</strong>
       <button type="button" onClick={() => loadSource(starterSource)}>
         {t.ui.resetExample}
