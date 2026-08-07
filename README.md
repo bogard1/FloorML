@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="FloorML logo" width="120" />
+</p>
+
 # FloorML
 
 **[Open the live app →](https://bogard1.github.io/FloorML/)**
