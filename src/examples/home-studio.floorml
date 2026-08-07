@@ -1,0 +1,65 @@
+// Recreated from a reference floor plan photo (home studio / office)
+project {
+  units: m
+  wallThickness: 0.1
+
+  room room1 {
+    at: 0, 0
+    size: 2.67 x 2.60
+
+    door puerta {
+      wall: west
+      offset: 0
+      width: 0.73
+      swing: in-right
+    }
+
+    window ventana {
+      wall: east
+      offset: 0.72
+      width: 1.20
+    }
+
+    furniture escritorio {
+      type: desk
+      label: "Escritorio"
+      at: 0, 0
+      size: 1.60 x 0.70
+    }
+
+    furniture silla {
+      type: chair
+      label: "Silla"
+      at: 0.80, 0.95
+      size: 0.65 x 0.65
+    }
+
+    furniture librero {
+      type: shelf
+      label: "Librero"
+      at: 2.40, 0
+      size: 0.26 x 0.61
+    }
+
+    furniture arrimo {
+      type: cabinet
+      label: "Arrimo"
+      at: 2.35, 0.61
+      size: 0.31 x 1.00
+    }
+
+    furniture atrilGuitarras {
+      type: guitarStand
+      label: "Atril guitarras"
+      at: 0, 1.65
+      size: 0.55 x 0.55
+    }
+
+    furniture tocadiscos {
+      type: turntable
+      label: "Tocadiscos"
+      at: 0, 2.20
+      size: 0.90 x 0.39
+    }
+  }
+}

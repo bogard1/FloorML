@@ -11,6 +11,7 @@ import { useTranslation } from '../i18n/useTranslation'
 import { downloadTextFile, sanitizeFilename } from '../files/download'
 import { serializeFloorPlanSvg } from '../canvas/svg-export'
 import { LanguageSelect } from './LanguageSelect'
+import { GitHubLink } from './GitHubLink'
 
 /** Which room a toolbar "add" button should target: the room containing the
  * current selection (itself or one of its doors/windows/furniture), or
@@ -167,6 +168,8 @@ export function Toolbar(): JSX.Element {
         language={language}
         onChange={(next: Language) => setLanguage(next)}
       />
+      <span style={{ width: 1, alignSelf: 'stretch', background: '#ffffff22' }} />
+      <GitHubLink />
     </div>
   )
 }
