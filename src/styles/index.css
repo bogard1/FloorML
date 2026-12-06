@@ -29,6 +29,63 @@ body,
   margin: 0;
 }
 
-body {
-  overflow: hidden;
+.app-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(12rem, 1fr) auto;
+  height: 100%;
+  height: 100dvh;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.toolbar,
+.toolbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #ffffff22;
+}
+
+.toolbar-divider {
+  width: 1px;
+  align-self: stretch;
+  background: #ffffff22;
+}
+
+@media (max-width: 48rem) {
+  .app-layout {
+    grid-template-rows: auto minmax(28rem, 1fr) auto;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .toolbar {
+    gap: 0.375rem;
+  }
+
+  .toolbar-divider {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .toolbar :is(button, a) {
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
 }
