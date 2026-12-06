@@ -110,21 +110,15 @@ export function Toolbar(): JSX.Element {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: '8px 12px',
-        borderBottom: '1px solid #ffffff22',
-      }}
-    >
-      <img src={logoUrl} alt="" height={28} style={{ display: 'block' }} />
-      <strong>FloorML</strong>
+    <div className="toolbar">
+      <span className="toolbar-brand">
+        <img src={logoUrl} alt="" height={28} />
+        <strong>FloorML</strong>
+      </span>
       <button type="button" onClick={() => loadSource(starterSource)}>
         {t.ui.resetExample}
       </button>
-      <span style={{ width: 1, alignSelf: 'stretch', background: '#ffffff22' }} />
+      <span className="toolbar-divider" />
       <button type="button" disabled={!targetRoomId} onClick={addDoor}>
         {t.ui.addDoor}
       </button>
@@ -137,7 +131,7 @@ export function Toolbar(): JSX.Element {
       <button type="button" disabled={!selectedId} onClick={deleteSelected}>
         {t.ui.delete}
       </button>
-      <span style={{ width: 1, alignSelf: 'stretch', background: '#ffffff22' }} />
+      <span className="toolbar-divider" />
       <button type="button" onClick={openFile}>
         {t.ui.openFile}
       </button>
@@ -170,7 +164,7 @@ export function Toolbar(): JSX.Element {
         language={language}
         onChange={(next: Language) => setLanguage(next)}
       />
-      <span style={{ width: 1, alignSelf: 'stretch', background: '#ffffff22' }} />
+      <span className="toolbar-divider" />
       <GitHubLink />
     </div>
   )
